@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIP Predictor - Full Website</title>
+<style>
+  body{margin:0;padding:0;font-family:Arial,sans-serif;background:linear-gradient(180deg,#0c1a2e,#071226);color:#e6eef8;}
+  .container{max-width:800px;margin:20px auto;padding:16px;}
+  h1{color:#ffb86b;text-align:center;margin-bottom:20px;}
+  .card{background:rgba(255,255,255,0.05);padding:16px;margin-bottom:12px;border-radius:12px;box-shadow:0 6px 15px rgba(0,0,0,0.5);}
+  .button{background:#ffb86b;color:#071022;padding:10px 15px;border:none;border-radius:10px;font-weight:bold;margin-right:8px;cursor:pointer;}
+  .select{padding:8px;border-radius:8px;margin-right:8px;background:transparent;color:#e6eef8;border:1px solid rgba(255,255,255,0.1);}
+  .history{max-height:200px;overflow-y:auto;margin-top:8px;}
+  .badge{padding:6px 10px;border-radius:8px;font-weight:bold;}
+  .big{background:#2b8f4d;color:#fff;}
+  .small{background:#b23636;color:#fff;}
+  .admin{border-top:1px dashed rgba(255,255,255,0.2);margin-top:12px;padding-top:8px;}
+  input{padding:6px;border-radius:6px;background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.1);}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>VIP Predictor Game</h1>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <div>
+      <div>Latest Prediction:</div>
+      <div id="pred" style="font-size:22px;font-weight:bold;margin-top:5px;">—</div>
+    </div>
+    <div>
+      Coins: <span id="coins">100</span><br>
+      Period: <span id="period">1</span>
+    </div>
+  </div>
+  <div>
+    <button class="button" onclick="placeBet('Big')">Bet Big</button>
+    <button class="button" onclick="placeBet('Small')">Bet Small</button>
+    <select class="select" id="betAmount">
+      <option>10</option><option>20</option><option>50</option><option>100</option>
+    </select>
+    <button class="button" onclick="runRound()">Run Result</button>
+  </div>
+</div>
+
+<div class="card">
+  <h3>History</h3>
+  <div class="history" id="history"></div>
+</div>
+
+<div class="card admin">
+  <h3>Admin Panel (Login: admin / 1234)</h3>
+  <div id="loginBox">
+    <input id="adminUser" placeholder="Username">
+    <input id="adminPass" placeholder="Password" type="password">
+    <button class="button" onclick="adminLogin()">Login</button>
+  </div>
+  <div id="adminControls" style="display:none;margin-top:8px;">
+    <select id="adminResult">
+      <option>Big</option>
+      <option>Small</option>
+    </select>
+    <button class="button" onclick="adminAddResult()">Add Result</button>
+    <button class="button" onclick="clearAll()">Clear All</button>
+  </div>
+</div>
+</div>
+
+<script>
+const LS_KEY='vip_full_demo';let state={history:[],coins:100,period:1,bets:[]};function load(){const s=localStorage.getItem(LS_KEY);if(s)state=JSON.parse(s);render();}function save(){localStorage.setItem(LS_KEY,JSON.stringify(state));}function pushResult(r){state.history.unshift({r,t:Date.now(),period:state.period});state.period++;state.history=state.history.slice(0,100);save();render();}function render(){document.getElementById('coins').textContent=state.coins;document.getElementById('period').textContent=state.period;const h=document.getElementById('history');h.innerHTML='';for(let i=0;i<state.history.length;i++){const it=state.history[i];const el=document.createElement('div');el.style.display='flex';el.style.justifyContent='space-between';el.style.padding='6px 0';const left=document.createElement('div');left.textContent=`#${it.period} • ${new Date(it.t).toLocaleString()}`;const right=document.createElement('div');right.textContent=it.r;right.className='badge '+(it.r==='Big'?'big':'small');el.appendChild(left);el.appendChild(right);h.appendChild(el);}document.getElementById('pred').textContent=predictNext();}function predictNext(){if(state.history.length<2)return'Random';const a=state.history[0].r,b=state.history[1].r;if(a===b)return(a==='Big'?'Small':'Big');return Math.random()<0.5?a:b;}function placeBet(side){const amt=parseInt(document.getElementById('betAmount').value||10);if(state.coins<amt){alert('Not enough coins');return;}state.coins-=amt;state.bets.push({side,amt});save();render();alert('Bet placed: '+side+' x'+amt);}function runRound(){let totalBig=0,totalSmall=0;for(const b of state.bets){if(b.side==='Big')totalBig+=b.amt;else totalSmall+=b.amt;}let result;if(totalBig+totalSmall===0)result=Math.random()<0.5?'Big':'Small';else result=totalBig>totalSmall?'Small':totalSmall>totalBig?'Big':Math.random()<0.5?'Big':'Small';for(const b of state.bets)if(b.side===result)state.coins+=b.amt*2;state.bets=[];pushResult(result);alert('Result: '+result);}function adminLogin(){const u=document.getElementById('adminUser').value.trim(),p=document.getElementById('adminPass').value;if(u==='admin'&&p==='1234'){document.getElementById('loginBox').style.display='none';document.getElementById('adminControls').style.display='block';}else alert('Wrong admin credentials');}function adminAddResult(){pushResult(document.getElementById('adminResult').value);}function clearAll(){if(confirm('Clear all data?')){localStorage.removeItem(LS_KEY);state={history:[],coins:100,period:1,bets:[]};render();}}load();
+</script>
+</body>
+</html>
